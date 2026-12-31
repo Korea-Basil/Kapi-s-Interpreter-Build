@@ -20,6 +20,7 @@ internal sealed class ReplSession
         _sandbox = sandbox;
         _renderer = renderer;
         _language = language;
+        _sandbox.SetLanguage(language);
     }
 
     public void RunInteractive()
@@ -106,6 +107,7 @@ internal sealed class ReplSession
                 if (argument is "en" or "ko")
                 {
                     _language = argument;
+                    _sandbox.SetLanguage(_language);
                     _renderer.Success(Localizer.Get(_language, "languageChanged"));
                 }
                 else

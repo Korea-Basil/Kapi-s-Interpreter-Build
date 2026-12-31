@@ -24,7 +24,9 @@ internal static class Localizer
                     js <code>            Force JavaScript evaluation. Example: js state.count + 1
 
                     JAVASCRIPT OUTPUT
-                    print(...values)     Print one or more values safely. Example: print("hi", 123)
+                    print(...values)     Print expressions/multiple values safely. Example: print(6 * 7, 10 / 3, 2 ** 8)
+                    print(text, color)   Color text with #RGB/#RRGGBB or rgb(R, G, B). Example: print("hi", "#FF66CC")
+                    print({text,color,bold})  Use an optional style object. Example: print({ text: "hi", color: "#f6c", bold: true })
 
                     SANDBOX & VFS
                     vfs                  List in-memory files. Example: vfs
@@ -60,6 +62,8 @@ internal static class Localizer
                 ["fileReadError"] = "Could not read file: {0}",
                 ["executionTime"] = "Completed in {0:N2} ms.",
                 ["executionError"] = "JavaScript error: {0}",
+                ["invalidRgb"] = "Invalid RGB color: each channel must be an integer from 0 to 255.",
+                ["invalidColor"] = "Invalid color. Use #RGB, #RRGGBB, or rgb(R, G, B).",
                 ["commandTakesNoArgs"] = "The '{0}' command does not take arguments.",
                 ["collisionHint"] = "For JavaScript starting with a command name, use: js <expression> (example: js vfs + 1).",
                 ["jsUsage"] = "Usage: js <JavaScript code>.",
@@ -111,17 +115,19 @@ internal static class Localizer
                     js <코드>            JavaScript로 강제 실행합니다. 예: js state.count + 1
 
                     JavaScript 출력
-                    print(...values)     여러 값을 안전하게 출력합니다. 예: print("hi", 123)
+                    print(...values)     수식과 여러 값을 안전하게 출력합니다. 예: print(6 * 7, 10 / 3, 2 ** 8)
+                    print(문자열, 색상)  #RGB/#RRGGBB 또는 rgb(R, G, B)로 색상을 지정합니다. 예: print("안녕", "#FF66CC")
+                    print({text,color,bold})  스타일 객체를 사용할 수 있습니다. 예: print({ text: "안녕", color: "#f6c", bold: true })
 
                     샌드박스 및 VFS
                     vfs                  메모리 파일 목록을 표시합니다. 예: vfs
-                    snapshot [이름]      상태를 저장합니다 (기본 이름: default). 예: snapshot edit-before
-                    restore [이름]       저장한 상태를 복원합니다. 예: restore edit-before
+                    snapshot [이름]      상태를 저장합니다 (기본 이름: default). 예: snapshot 수정전
+                    restore [이름]       저장한 상태를 복원합니다. 예: restore 수정전
                     snapshots            저장된 스냅샷을 표시합니다. 예: snapshots
 
                     분석 및 도구
                     analyze <경로>       .js 파일을 실행하지 않고 분석합니다. 공백이 있는 경로는 따옴표로 묶으세요.
-                                         예: analyze "C:\Scripts\hello world.js"
+                                         예: analyze "C:\스크립트\안녕 세계.js"
                     ast <코드>           JS 토큰을 미리 봅니다 (파싱된 AST 아님). 예: ast const n = 2;
                     tokens <코드>        ast의 별칭입니다. 예: tokens vfs.list()
                     bench                간단한 JS 반복문 벤치마크. 예: bench
@@ -147,6 +153,8 @@ internal static class Localizer
                 ["fileReadError"] = "파일을 읽을 수 없습니다: {0}",
                 ["executionTime"] = "실행 시간 {0:N2} ms.",
                 ["executionError"] = "JavaScript 오류: {0}",
+                ["invalidRgb"] = "잘못된 RGB 색상입니다. 각 값은 0에서 255 사이의 정수여야 합니다.",
+                ["invalidColor"] = "잘못된 색상입니다. #RGB, #RRGGBB 또는 rgb(R, G, B)를 사용하세요.",
                 ["commandTakesNoArgs"] = "'{0}' 명령은 인수를 받지 않습니다.",
                 ["collisionHint"] = "명령 이름으로 시작하는 JavaScript는 js <표현식>으로 실행하세요 (예: js vfs + 1).",
                 ["jsUsage"] = "사용법: js <JavaScript 코드>.",

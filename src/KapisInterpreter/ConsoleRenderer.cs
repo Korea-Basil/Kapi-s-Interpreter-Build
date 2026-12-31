@@ -1,11 +1,14 @@
 using System.ComponentModel;
+using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Text;
+using KapisInterpreter.Localization;
 
 namespace KapisInterpreter;
 
 internal sealed class ConsoleRenderer
 {
+    private bool _printedSinceTiming;
     private readonly bool _useColors =
         !Console.IsOutputRedirected &&
         Environment.GetEnvironmentVariable("NO_COLOR") is null &&
@@ -14,6 +17,7 @@ internal sealed class ConsoleRenderer
 
     public ConsoleRenderer()
     {
+        Console.InputEncoding = Encoding.UTF8;
         Console.OutputEncoding = Encoding.UTF8;
         TrySetWindowTitle();
     }
@@ -23,8 +27,37 @@ internal sealed class ConsoleRenderer
     public void Warning(string message) => Write(message, "\u001b[33m");
     public void Error(string message) => Write(message, "\u001b[31m", isError: true);
     public void Prompt(string message) => Write(message, "\u001b[35m", newLine: false);
-    public void Timing(string message) => Write(message, "\u001b[90m");
+    public void Timing(string message)
+    {
+        if (_printedSinceTiming)
+        {
+            Console.Out.WriteLine();
+            _printedSinceTiming = false;
+        }
+
+        Write(message, "\u001b[90m");
+    }
     public void Token(string message) => Write(message, "\u001b[34m");
+
+    public void Print(string message, string colorSpec, bool bold, string language)
+    {
+        if (string.IsNullOrEmpty(colorSpec))
+        {
+            Write(message, bold ? "\u001b[1m" : "\u001b[96m");
+            _printedSinceTiming = true;
+            return;
+        }
+
+        if (!TryParseColor(colorSpec, out var red, out var green, out var blue, out var invalidRgb))
+        {
+            Error(Localizer.Get(language, invalidRgb ? "invalidRgb" : "invalidColor"));
+            return;
+        }
+
+        var style = bold ? "1;" : string.Empty;
+        Write(message, $"\u001b[{style}38;2;{red};{green};{blue}m");
+        _printedSinceTiming = true;
+    }
 
     public void Panel(string title, params string[] lines)
     {
@@ -99,6 +132,53 @@ internal sealed class ConsoleRenderer
         return GetConsoleMode(handle, out var mode) &&
                SetConsoleMode(handle, mode | EnableVirtualTerminalProcessingFlag);
     }
+
+    private static bool TryParseColor(
+        string colorSpec,
+        out int red,
+        out int green,
+        out int blue,
+        out bool invalidRgb)
+    {
+        red = green = blue = 0;
+        invalidRgb = false;
+        var value = colorSpec.Trim();
+        if (value.StartsWith("rgb", StringComparison.OrdinalIgnoreCase))
+        {
+            invalidRgb = true;
+            if (!value.StartsWith("rgb(", StringComparison.OrdinalIgnoreCase) || !value.EndsWith(')'))
+            {
+                return false;
+            }
+
+            var channels = value[4..^1].Split(',');
+            if (channels.Length != 3 ||
+                !TryParseChannel(channels[0], out red) ||
+                !TryParseChannel(channels[1], out green) ||
+                !TryParseChannel(channels[2], out blue))
+            {
+                return false;
+            }
+
+            invalidRgb = false;
+            return true;
+        }
+
+        var hex = value.StartsWith('#') ? value[1..] : value;
+        if (hex.Length == 3)
+        {
+            hex = string.Concat(hex.Select(character => new string(character, 2)));
+        }
+
+        return hex.Length == 6 &&
+               int.TryParse(hex[..2], NumberStyles.HexNumber, CultureInfo.InvariantCulture, out red) &&
+               int.TryParse(hex[2..4], NumberStyles.HexNumber, CultureInfo.InvariantCulture, out green) &&
+               int.TryParse(hex[4..6], NumberStyles.HexNumber, CultureInfo.InvariantCulture, out blue);
+    }
+
+    private static bool TryParseChannel(string value, out int channel) =>
+        int.TryParse(value.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out channel) &&
+        channel is >= 0 and <= 255;
 
     private static void TrySetWindowTitle()
     {

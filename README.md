@@ -33,12 +33,16 @@ Built-in commands are recognized at the start of a line; other input is evaluate
 - `analyze <path>`, `ast <code>` / `tokens <code>`, `bench`, `banner`
 - `js <code>` forces JavaScript evaluation when a command name would otherwise take precedence
 
-JavaScript has `print(...)`, `console.log/warn/error`, `vfs.write/read/delete/list`, and a persistent `state` object. `print` accepts multiple values and safely stringifies circular objects. For example:
+JavaScript has `print(...)`, `console.log/warn/error`, `vfs.write/read/delete/list`, and a persistent `state` object. `print` defaults to bright cyan, evaluates normal JavaScript expressions, accepts multiple values, and safely stringifies circular objects. Its output is separated from the following execution-time line. It also supports hex (`#f6c`, `FF66CC`), RGB arrays/tuples, `rgb(...)` strings, and `{ text, color, bold }` styles; RGB channels are validated as integers from 0–255. ANSI-capable consoles render 24-bit truecolor; redirected or unsupported output falls back to plain text. For example:
 
 ```javascript
 state.count = (state.count || 0) + 1;
 vfs.write("data/count.txt", String(state.count));
-print("Saved:", vfs.read("data/count.txt"));
+print("Answer:", 6 * 7, "Saved:", vfs.read("data/count.txt"));
+print("카피 잘생김", "#FF66CC");
+print("RGB tuple", 255, 102, 204);
+print("CSS color", "rgb(255, 102, 204)");
+print({ text: "카피 잘생김", color: [255, 102, 204], bold: true });
 ```
 
 `vfs` accepts relative virtual paths only. Rooted paths, drive prefixes, and `.` or `..` path segments are rejected. Individual files and the aggregate virtual file store are size-limited.

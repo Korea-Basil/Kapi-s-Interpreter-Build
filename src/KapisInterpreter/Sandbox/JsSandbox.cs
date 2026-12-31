@@ -7,6 +7,7 @@ internal sealed class JsSandbox
 {
     private readonly ConsoleRenderer _renderer;
     private readonly VirtualFileSystem _fileSystem = new();
+    private string _language = "en";
     private Engine _engine;
 
     public JsSandbox(ConsoleRenderer renderer)
@@ -28,6 +29,8 @@ internal sealed class JsSandbox
     }
 
     public IReadOnlyList<string> ListVirtualFiles() => _fileSystem.List();
+
+    public void SetLanguage(string language) => _language = language;
 
     public string SerializeState() => _engine.Evaluate("JSON.stringify(globalThis.state)").ToString();
 
@@ -73,6 +76,8 @@ internal sealed class JsSandbox
                     break;
             }
         }));
+        engine.SetValue("__hostColoredPrint", new Action<string, string, bool>((message, color, bold) =>
+            _renderer.Print(message, color, bold, _language)));
         engine.SetValue("__vfsWrite", new Func<string, string, string>((path, content) =>
             InvokeVfs(() =>
             {
@@ -86,6 +91,7 @@ internal sealed class JsSandbox
         engine.SetValue("__vfsList", new Func<string>(() => JsonSerializer.Serialize(_fileSystem.List())));
         engine.Execute("""
             const hostPrint = __hostPrint;
+            const hostColoredPrint = __hostColoredPrint;
             const hostVfsWrite = __vfsWrite;
             const hostVfsRead = __vfsRead;
             const hostVfsDelete = __vfsDelete;
@@ -112,8 +118,40 @@ internal sealed class JsSandbox
                     return "[Unserializable]";
                 }
             };
-            const print = (...args) => { hostPrint("log", args.map(safeString).join(" ")); };
+            const colorSpecFrom = value => {
+                if (Array.isArray(value) && value.length === 3) {
+                    return `rgb(${value.map(safeString).join(",")})`;
+                }
+                if (typeof value === "string") return value;
+                return value === undefined ? "" : safeString(value);
+            };
+            const print = (...args) => {
+                let values = args;
+                let color = "";
+                let bold = false;
+                if (args.length === 1 && args[0] !== null && typeof args[0] === "object" &&
+                    !Array.isArray(args[0]) && Object.prototype.hasOwnProperty.call(args[0], "text") &&
+                    (Object.prototype.hasOwnProperty.call(args[0], "color") ||
+                     Object.prototype.hasOwnProperty.call(args[0], "bold"))) {
+                    values = [args[0].text];
+                    color = colorSpecFrom(args[0].color);
+                    bold = Boolean(args[0].bold);
+                } else if (args.length === 2 && Array.isArray(args[1]) && args[1].length === 3) {
+                    values = [args[0]];
+                    color = colorSpecFrom(args[1]);
+                } else if (args.length === 2 && typeof args[1] === "string" &&
+                    (/^#?(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(args[1]) || /^rgb/i.test(args[1]))) {
+                    values = [args[0]];
+                    color = args[1];
+                } else if (args.length === 4 && typeof args[0] === "string" &&
+                    args.slice(1).every(value => typeof value === "number")) {
+                    values = [args[0]];
+                    color = `rgb(${args.slice(1).join(",")})`;
+                }
+                hostColoredPrint(values.map(safeString).join(" "), color, bold);
+            };
             delete globalThis.__hostPrint;
+            delete globalThis.__hostColoredPrint;
             delete globalThis.__vfsWrite;
             delete globalThis.__vfsRead;
             delete globalThis.__vfsDelete;
