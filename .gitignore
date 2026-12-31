@@ -1,0 +1,40 @@
+# .NET build outputs
+**/bin/
+**/obj/
+dist/
+artifacts/
+TestResults/
+*.coverage
+*.trx
+
+# Visual Studio, VS Code, and JetBrains user files
+.vs/
+.vscode/
+.idea/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+*.rsuser
+
+# NuGet and local tooling
+packages/
+.dotnet/
+
+# Logs and local scratch files
+logs/
+*.log
+*.tmp
+*.temp
+*.bak
+*.swp
+*.orig
+
+# Windows-generated files
+Thumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# Local environment files
+.env
+.env.*
